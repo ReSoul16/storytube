@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fly Me to the Moon — Historia Interactiva</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-c1: #1d162b;
+      --bg-c2: #3d243b;
+      --bg-c3: #6e3b43;
+      --glow-color: rgba(246, 189, 96, 0.28);
+      --glow-x: 72%;
+      --glow-y: 28%;
+      --text-primary: #fbf7f0;
+      --text-secondary: rgba(251, 247, 240, 0.65);
+      --accent: #f6bd60;
+      --bar-bg: rgba(255, 255, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0d0b16;
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Fondo dinámico con transición cromática suave y pausada */
+    .dynamic-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at var(--glow-x) var(--glow-y), var(--glow-color), transparent 58%),
+        linear-gradient(155deg, var(--bg-c1) 0%, var(--bg-c2) 52%, var(--bg-c3) 100%);
+      transition: background 1.8s ease;
+    }
+
+    /* Fondo dinámico con transición cromática suave */
+    .dynamic-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at var(--glow-x) var(--glow-y), var(--glow-color), transparent 58%),
+        linear-gradient(155deg, var(--bg-c1) 0%, var(--bg-c2) 52%, var(--bg-c3) 100%);
+      transition: background 1.2s ease;
+    }
+
+    /* Orbe ambiental animado que acompaña el color de la escena */
+    .ambient-orb {
+      position: fixed;
+      width: 58vw;
+      height: 58vw;
+      max-width: 720px;
+      max-height: 720px;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, var(--glow-color) 0%, transparent 70%);
+      filter: blur(48px);
+      z-index: 1;
+      pointer-events: none;
+      animation: orbFloat 9s ease-in-out infinite alternate;
+    }
+
+    @keyframes orbFloat {
+      0% { transform: translate(-54%, -48%) scale(0.95); }
+      100% { transform: translate(-46%, -52%) scale(1.08); }
+    }
+
+    /* Viñeta cinematográfica */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 44%, rgba(5, 4, 12, 0.72) 100%);
+    }
+
+    /* Líneas de escaneo sutiles para el efecto glitch */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.04) 0px,
+        rgba(255, 255, 255, 0.04) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      transition: opacity 0.2s ease;
+    }
+
+    .scanlines.flash {
+      opacity: 1;
+    }
+
+    #dustCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Barra de progreso pegada al borde superior */
+    .top-progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6px;
+      z-index: 40;
+      background: var(--bar-bg);
+      cursor: pointer;
+      transition: height 0.18s ease;
+    }
+
+    .top-progress-track:hover {
+      height: 10px;
+    }
+
+    .top-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #ffffff);
+      box-shadow: 0 0 14px var(--accent);
+      transition: width 0.08s linear;
+    }
+
+    /* Barra superior de controles minimalistas */
+    .top-hud {
+      position: fixed;
+      top: 10px;
+      left: 0;
+      right: 0;
+      z-index: 35;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .time-remaining {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+      background: rgba(0, 0, 0, 0.28);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .perspective-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--accent);
+      background: rgba(0, 0, 0, 0.24);
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.4s ease;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: rgba(15, 14, 26, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text-primary);
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Escenario central interactivo (clic avanza rápido al siguiente bloque) */
+    .stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 74px 7vw;
+      cursor: pointer;
+    }
+
+    /* Pantalla de bienvenida */
+    .intro-screen {
+      text-align: center;
+      max-width: 650px;
+      cursor: default;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .intro-screen.hidden {
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+      position: absolute;
+    }
+
+    .intro-eyebrow {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.3em;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .intro-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.9rem, 7.2vw, 5.4rem);
+      font-weight: 500;
+      line-height: 1.05;
+      margin-bottom: 18px;
+      color: #fffaf0;
+    }
+
+    .intro-desc {
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      margin-bottom: 32px;
+      font-weight: 300;
+    }
+
+    .intro-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .start-btn {
+      background: #fbf7f0;
+      color: #131122;
+      border: none;
+      padding: 14px 34px;
+      border-radius: 999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 0 22px rgba(246, 189, 96, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      background: #ffffff;
+    }
+
+    .secondary-start-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 13px 24px;
+      border-radius: 999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .secondary-start-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    /* Viewport del texto en grande */
+    .story-viewport {
+      width: 100%;
+      max-width: 1020px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .story-viewport.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .scene-box {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.85rem, 4.1vw, 3.35rem);
+      font-weight: 500;
+      line-height: 1.36;
+      color: var(--text-primary);
+      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+      will-change: transform, opacity, filter;
+    }
+
+    /* =====================================================================
+       VARIEDAD DE TRANSICIONES ENTRE ESCENAS (RITMO SUAVE Y PAUSADO)
+       ===================================================================== */
+    /* 1. Barrido lateral hacia la izquierda */
+    @keyframes slideOutLeft {
+      0% { opacity: 1; transform: translateX(0) skewX(0deg); filter: blur(0); }
+      100% { opacity: 0; transform: translateX(-75px) skewX(-3deg); filter: blur(5px); }
+    }
+    @keyframes slideInFromRight {
+      0% { opacity: 0; transform: translateX(75px) skewX(3deg); filter: blur(5px); }
+      100% { opacity: 1; transform: translateX(0) skewX(0deg); filter: blur(0); }
+    }
+
+    /* 2. Barrido lateral hacia la derecha */
+    @keyframes slideOutRight {
+      0% { opacity: 1; transform: translateX(0) skewX(0deg); filter: blur(0); }
+      100% { opacity: 0; transform: translateX(75px) skewX(3deg); filter: blur(5px); }
+    }
+    @keyframes slideInFromLeft {
+      0% { opacity: 0; transform: translateX(-75px) skewX(-3deg); filter: blur(5px); }
+      100% { opacity: 1; transform: translateX(0) skewX(0deg); filter: blur(0); }
+    }
+
+    /* 3. Efecto Glitch digital con aberración cromática RGB */
+    @keyframes glitchOut {
+      0% { opacity: 1; transform: translate(0, 0) skew(0deg); text-shadow: none; }
+      25% { opacity: 0.9; transform: translate(-8px, 2px) skew(-6deg); text-shadow: 4px 0 #ff2a6d, -4px 0 #05d9e8; }
+      50% { opacity: 0.65; transform: translate(9px, -2px) skew(7deg); text-shadow: -4px 0 #ff2a6d, 4px 0 #05d9e8; clip-path: inset(15% 0 25% 0); }
+      75% { opacity: 0.35; transform: translate(-5px, 1px) scaleX(1.04); text-shadow: 5px 0 #ff2a6d, -5px 0 #05d9e8; }
+      100% { opacity: 0; transform: translate(0, 0) scale(0.96); filter: blur(6px); }
+    }
+
+    @keyframes glitchIn {
+      0% { opacity: 0; transform: translate(11px, -2px) skew(8deg); text-shadow: -4px 0 #ff2a6d, 4px 0 #05d9e8; clip-path: inset(30% 0 10% 0); }
+      35% { opacity: 1; transform: translate(-7px, 2px) skew(-5deg); text-shadow: 3px 0 #ff2a6d, -3px 0 #05d9e8; clip-path: inset(5% 0 15% 0); }
+      65% { opacity: 1; transform: translate(4px, -1px) skew(2deg); text-shadow: -2px 0 #ff2a6d, 2px 0 #05d9e8; clip-path: inset(0 0 0 0); }
+      85% { transform: translate(-1px, 0); text-shadow: 1px 0 #ff2a6d, -1px 0 #05d9e8; }
+      100% { opacity: 1; transform: translate(0, 0) skew(0deg); text-shadow: 0 8px 30px rgba(0, 0, 0, 0.45); }
+    }
+
+    /* 4. Ascenso vertical */
+    @keyframes riseOut {
+      0% { opacity: 1; transform: translateY(0); filter: blur(0); }
+      100% { opacity: 0; transform: translateY(-28px); filter: blur(5px); }
+    }
+    @keyframes riseIn {
+      0% { opacity: 0; transform: translateY(28px); filter: blur(5px); }
+      100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+
+    /* 5. Zoom cinemático */
+    @keyframes zoomOut {
+      0% { opacity: 1; transform: scale(1); filter: blur(0); }
+      100% { opacity: 0; transform: scale(1.06); filter: blur(6px); }
+    }
+    @keyframes zoomIn {
+      0% { opacity: 0; transform: scale(0.92); filter: blur(6px); }
+      100% { opacity: 1; transform: scale(1); filter: blur(0); }
+    }
+
+    .anim-out-slide-left { animation: slideOutLeft 0.46s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    .anim-in-slide-left  { animation: slideInFromRight 0.58s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .anim-out-slide-right { animation: slideOutRight 0.46s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    .anim-in-slide-right  { animation: slideInFromLeft 0.58s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .anim-out-glitch { animation: glitchOut 0.52s steps(3, end) forwards; }
+    .anim-in-glitch  { animation: glitchIn 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
+
+    .anim-out-rise { animation: riseOut 0.46s ease-in forwards; }
+    .anim-in-rise  { animation: riseIn 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .anim-out-zoom { animation: zoomOut 0.46s ease-in forwards; }
+    .anim-in-zoom  { animation: zoomIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Revelado pausado y cómodo palabra por palabra */
+    .word-span {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.45s ease-out, transform 0.45s ease-out;
+      margin-right: 0.25em;
+    }
+
+    .word-span.revealed {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Diálogos con acento visual claro */
+    .scene-content-stack {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(14px, 2.5vh, 24px);
+    }
+
+    .dialogue-line {
+      font-style: italic;
+      font-size: clamp(1.65rem, 3.5vw, 2.8rem);
+      padding: 6px 18px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 3px solid rgba(255, 255, 255, 0.25);
+      display: inline-block;
+      margin: 0 auto;
+    }
+
+    .dialogue-line.lia {
+      color: #ffd6d2;
+      border-left-color: #f4a29e;
+    }
+
+    .dialogue-line.mimi {
+      color: #d8f5ee;
+      border-left-color: #84dcc6;
+    }
+
+    .dialogue-line.boy {
+      color: #cfe4ff;
+      border-left-color: #7ab8ff;
+    }
+
+    .dialogue-line.other {
+      color: #ffcfcc;
+      border-left-color: #ff6b6b;
+    }
+
+    .highlight-gold {
+      font-style: italic;
+      color: var(--accent);
+      text-shadow: 0 0 20px rgba(246, 189, 96, 0.45);
+    }
+
+    .impact-line {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: clamp(2.4rem, 5.5vw, 4.5rem);
+      font-weight: 600;
+      color: #fff8e7;
+    }
+
+    .glitch-break {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(3.4rem, 7vw, 6rem);
+      letter-spacing: 0.32em;
+      color: #05d9e8;
+      text-shadow: 4px 0 #ff2a6d, -4px 0 #05d9e8;
+    }
+
+    /* Pantalla final */
+    .ending-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .ending-quote {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: clamp(2.3rem, 5vw, 4.2rem);
+      font-weight: 600;
+      color: #fff6e0;
+      text-shadow: 0 0 26px rgba(255, 255, 255, 0.25);
+    }
+
+    .ending-sub {
+      font-size: 0.8rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .replay-btn {
+      margin-top: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: var(--text-primary);
+      padding: 12px 28px;
+      border-radius: 999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .replay-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+      border-color: var(--accent);
+    }
+
+    /* Pie discreto con indicador de música y pista de salto rápido */
+    .bottom-whisper {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(251, 247, 240, 0.42);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .equalizer-dots {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 12px;
+    }
+
+    .equalizer-dots span {
+      width: 2px;
+      height: 4px;
+      background: var(--accent);
+      border-radius: 2px;
+      animation: eqPulse 0.95s ease-in-out infinite;
+    }
+
+    .equalizer-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .equalizer-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    .paused .equalizer-dots span {
+      animation-play-state: paused;
+      height: 3px;
+      opacity: 0.4;
+    }
+
+    @keyframes eqPulse {
+      0%, 100% { height: 3px; opacity: 0.45; }
+      50% { height: 12px; opacity: 1; }
+    }
+
+    @media (max-width: 640px) {
+      .top-hud {
+        padding: 10px 14px;
+      }
+      .stage {
+        padding: 68px 5vw;
+      }
+      .btn-label {
+        display: none;
+      }
+      .icon-btn {
+        padding: 0 10px;
+      }
+      .bottom-whisper .hint-sep,
+      .bottom-whisper .hint-text {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Capas visuales de fondo dinámico -->
+  <div class="dynamic-bg" id="dynamicBg"></div>
+  <div class="ambient-orb"></div>
+  <div class="vignette"></div>
+  <div class="scanlines" id="scanlines"></div>
+  <canvas id="dustCanvas"></canvas>
+
+  <!-- Barra de progreso interactiva en el borde superior -->
+  <div class="top-progress-track" id="progressWrapper" title="Haz clic para saltar a cualquier momento">
+    <div class="top-progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- Controles superiores y tiempo restante -->
+  <header class="top-hud">
+    <div class="hud-left">
+      <div class="time-remaining" id="timeRemaining">-02:40</div>
+      <div class="perspective-badge" id="perspectiveBadge" style="opacity: 0;">I · Mimi</div>
+    </div>
+
+    <div class="hud-actions">
+      <button class="icon-btn" id="playPauseBtn" style="display: none;" title="Pausar o reanudar (Espacio)">
+        <svg id="pauseIcon" viewBox="0 0 24 24"><line x1="8" y1="5" x2="8" y2="19"/><line x1="16" y1="5" x2="16" y2="19"/></svg>
+        <svg id="playIcon" viewBox="0 0 24 24" style="display:none;"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span class="btn-label" id="playPauseLabel">Pausar</span>
+      </button>
+
+      <button class="icon-btn" id="restartHudBtn" style="display: none;" title="Reiniciar historia">
+        <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      </button>
+
+      <button class="icon-btn" id="muteBtn" style="display: none;" title="Silenciar o activar música">
+        <svg id="volOnIcon" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg id="volOffIcon" viewBox="0 0 24 24" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      </button>
+
+      <button class="icon-btn" id="fullscreenBtn" title="Ver en pantalla completa">
+        <svg id="fsEnterIcon" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        <svg id="fsExitIcon" viewBox="0 0 24 24" style="display:none;"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        <span class="btn-label" id="fsLabel">Pantalla completa</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Escenario central -->
+  <main class="stage" id="stage">
+    <div class="intro-screen" id="introScreen">
+      <div class="intro-eyebrow" id="introDurationLabel">Relato cinético · Dos perspectivas</div>
+      <h1 class="intro-title">Fly Me to the Moon</h1>
+      <p class="intro-desc">
+        Texto en movimiento, cambios de color y la melodía completa en bucle. Haz clic en cualquier momento si quieres avanzar aún más rápido.
+      </p>
+      <div class="intro-buttons">
+        <button class="start-btn" id="startBtn">Comenzar historia</button>
+        <button class="secondary-start-btn" id="startFsBtn">Pantalla completa</button>
+      </div>
+    </div>
+
+    <div class="story-viewport" id="storyViewport">
+      <div class="scene-box" id="sceneBox"></div>
+    </div>
+  </main>
+
+  <!-- Indicador musical inferior -->
+  <div class="bottom-whisper" id="bottomWhisper" style="opacity: 0;">
+    <div class="equalizer-dots">
+      <span></span><span></span><span></span>
+    </div>
+    <span>Fly Me to the Moon</span>
+    <span class="hint-sep">·</span>
+    <span class="hint-text">Clic o → para avanzar</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. PALETAS DE COLOR DINÁMICAS PARA EL FONDO
+    // =========================================================================
+    const PALETTES = {
+      dawnWarm:   { c1: '#23162d', c2: '#4d2742', c3: '#87464b', glow: 'rgba(246, 189, 96, 0.34)',  accent: '#f6bd60', gx: '74%', gy: '26%' },
+      dawnSoft:   { c1: '#1d1c36', c2: '#393259', c3: '#5e4b73', glow: 'rgba(244, 162, 158, 0.28)', accent: '#f7c59f', gx: '30%', gy: '35%' },
+      schoolMist: { c1: '#162333', c2: '#273c54', c3: '#3c5875', glow: 'rgba(132, 220, 198, 0.24)', accent: '#84dcc6', gx: '65%', gy: '30%' },
+      liaPink:    { c1: '#261730', c2: '#4a2548', c3: '#73355c', glow: 'rgba(244, 140, 160, 0.32)', accent: '#f4a29e', gx: '55%', gy: '40%' },
+      coldAlone:  { c1: '#0f1829', c2: '#1b2c47', c3: '#294366', glow: 'rgba(91, 143, 217, 0.26)',  accent: '#90bdf9', gx: '25%', gy: '65%' },
+      moonViolet: { c1: '#130e26', c2: '#2b1b4d', c3: '#4c286e', glow: 'rgba(246, 189, 96, 0.30)',  accent: '#f6bd60', gx: '78%', gy: '22%' },
+      windowTeal: { c1: '#0f222d', c2: '#1b3b47', c3: '#295763', glow: 'rgba(114, 239, 221, 0.25)', accent: '#72efdd', gx: '70%', gy: '35%' },
+      chatSpark:  { c1: '#241433', c2: '#4c2054', c3: '#803169', glow: 'rgba(255, 158, 187, 0.36)', accent: '#ffb3c6', gx: '50%', gy: '45%' },
+      trustGold:  { c1: '#2b1929', c2: '#592d3e', c3: '#944a4c', glow: 'rgba(255, 209, 102, 0.38)', accent: '#ffd166', gx: '48%', gy: '42%' },
+      glitchDark: { c1: '#070812', c2: '#12152b', c3: '#1d102b', glow: 'rgba(5, 217, 232, 0.32)',   accent: '#05d9e8', gx: '50%', gy: '50%' },
+      boyMorning: { c1: '#0d1726', c2: '#182b42', c3: '#26415e', glow: 'rgba(122, 184, 255, 0.26)', accent: '#7ab8ff', gx: '32%', gy: '28%' },
+      boySchool:  { c1: '#101d24', c2: '#1d343d', c3: '#2c4c57', glow: 'rgba(100, 223, 223, 0.24)', accent: '#64dfdf', gx: '68%', gy: '36%' },
+      boyMute:    { c1: '#0b101d', c2: '#151f36', c3: '#21304f', glow: 'rgba(116, 140, 171, 0.24)', accent: '#a3bcf9', gx: '28%', gy: '60%' },
+      boyCrimson: { c1: '#1f0c16', c2: '#3d1424', c3: '#5e1d30', glow: 'rgba(255, 77, 109, 0.30)',  accent: '#ff758f', gx: '52%', gy: '45%' },
+      boyNight:   { c1: '#070b14', c2: '#10192b', c3: '#192742', glow: 'rgba(130, 170, 255, 0.24)', accent: '#82aaff', gx: '60%', gy: '25%' },
+      boyEnd:     { c1: '#05070d', c2: '#0c111f', c3: '#161e33', glow: 'rgba(160, 196, 255, 0.20)', accent: '#bdb2ff', gx: '50%', gy: '50%' }
+    };
+
+    // =========================================================================
+    // 2. ESCENAS COMPLETAS CON RITMO ÁGIL Y TRANSICIONES VARIADAS
+    // =========================================================================
+    const RAW_SCENES = [
+      // --- PARTE I: MIMI ---
+      {
+        perspective: 'I · Mimi',
+        palette: 'dawnWarm',
+        transition: 'zoom',
+        blocks: [
+          { kind: 'text', text: 'Sonó la alarma y me levanté. Los primeros rayos de luz se colaban por la ventana, iluminando poco a poco la habitación. Me quedé observándolos unos segundos antes de entrar al baño.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'dawnSoft',
+        transition: 'slide-left',
+        blocks: [
+          { kind: 'text', text: 'Finalmente, me despedí de mi madre, aunque no estaba en casa, sino trabajando. Aun así, era una costumbre que no había perdido.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'schoolMist',
+        transition: 'slide-right',
+        blocks: [
+          { kind: 'text', text: 'Llegué al insti y observé cómo los demás se agrupaban en sus pequeños círculos, hablando y riendo entre ellos. Busqué un sitio, me senté y cerré los ojos, intentando aislarme del ruido que me rodeaba.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'liaPink',
+        transition: 'rise',
+        blocks: [
+          { kind: 'impact', text: 'Hasta que escuché una voz familiar.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'liaPink',
+        transition: 'slide-left',
+        blocks: [
+          { kind: 'text', text: 'Era Lia, mi mejor amiga. Se acercó con aquella sonrisa tan peculiar que siempre me hacía dudar: nunca sabía si era sincera o si, por el contrario, solo estaba fingiendo.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'liaPink',
+        transition: 'slide-right',
+        blocks: [
+          { kind: 'dialogue', speaker: 'lia', text: '—Oye, tienes mala cara. Pareces cansada, ¿no?' },
+          { kind: 'dialogue', speaker: 'mimi', text: '—Nah, no te preocupes. Solo que no he dormido demasiado bien, Lia.' },
+          { kind: 'dialogue', speaker: 'lia', text: '—Bueno, da igual. Ya tenemos que ir a clase de inglés.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'coldAlone',
+        transition: 'glitch',
+        blocks: [
+          { kind: 'text', text: 'Lia dirigió la mirada hacia sus amigas y, sin siquiera responderme, se marchó con ellas, dejándome allí sola.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'coldAlone',
+        transition: 'slide-left',
+        blocks: [
+          { kind: 'text', text: 'Podría enfadarme, incluso gritarle por dejarme tirada de aquella manera, pero no lo hacía. Estaba demasiado cansada para eso y, además, sabía que no serviría de nada.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'moonViolet',
+        transition: 'zoom',
+        blocks: [
+          { kind: 'text', highlight: ['Fly', 'Me', 'to', 'the', 'Moon.'], text: 'Suspiré, me puse los cascos y dejé que comenzara a sonar Fly Me to the Moon. Mientras la melodía llenaba mis oídos, las horas fueron pasando lentamente, una tras otra, hasta que el día empezó a llegar a su fin...' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'windowTeal',
+        transition: 'slide-right',
+        blocks: [
+          { kind: 'text', text: 'En clase, me quedaba mirando por la ventana, observando cómo algunos alumnos corrían y reían entre ellos. A través de los pasillos podía ver las aulas de Música y Arte, que siempre me habían parecido tan interesantes y divertidas. Mientras tanto, yo seguía allí, atrapada entre libros y asignaturas que no me interesaban lo más mínimo.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'coldAlone',
+        transition: 'rise',
+        blocks: [
+          { kind: 'text', text: 'A medida que avanzaba el día, mis párpados pesaban cada vez más. Sentía que, en cualquier momento, acabaría quedándome dormida sobre el pupitre.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'coldAlone',
+        transition: 'glitch',
+        blocks: [
+          { kind: 'dialogue', speaker: 'mimi', text: '—Estoy cansada.' },
+          { kind: 'dialogue', speaker: 'other', text: '—Lo sé.' },
+          { kind: 'dialogue', speaker: 'mimi', text: '—¿Por qué soy diferente?' },
+          { kind: 'dialogue', speaker: 'other', text: '—No lo sé.' },
+          { kind: 'dialogue', speaker: 'mimi', text: '—¿Por qué no tengo a nadie?' },
+          { kind: 'dialogue', speaker: 'other', text: '—Quién sabe...' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'moonViolet',
+        transition: 'slide-left',
+        blocks: [
+          { kind: 'text', text: 'Me hablaba a mí misma. No porque estuviera loca, sino porque era la única forma que tenía de desahogarme, de expresar todo aquello que no me atrevía a contarle a nadie. Al fin y al cabo, ¿quién iba a escucharme mejor que yo misma?' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'chatSpark',
+        transition: 'zoom',
+        blocks: [
+          { kind: 'text', text: 'Finalmente, después de otro día monótono, prácticamente idéntico a todos los anteriores, llegó un mensaje suyo.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'chatSpark',
+        transition: 'slide-right',
+        blocks: [
+          { kind: 'text', text: 'Aquel chico tan extraño, al que todavía no terminaba de comprender. No sabía por qué había aparecido en mi vida ni qué hacía allí, pero había algo que tenía claro: estaba presente. Y, de alguna manera, parecía entenderme mejor que nadie.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'chatSpark',
+        transition: 'slide-left',
+        blocks: [
+          { kind: 'dialogue', speaker: 'boy', text: '—Hola, ¿qué tal estás, Mimi?' },
+          { kind: 'dialogue', speaker: 'mimi', text: '—Bien, ¿y tú?' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'moonViolet',
+        transition: 'rise',
+        blocks: [
+          { kind: 'text', text: 'Pasaron unos segundos sin respuesta. Pensé que se había desconectado, que otra vez tendría que esperar horas para recibir una contestación.' },
+          { kind: 'impact', text: 'Pero entonces...' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'trustGold',
+        transition: 'zoom',
+        blocks: [
+          { kind: 'dialogue', speaker: 'boy', text: '—¡Yo genial! JAJAJA. ¡Espero que tú también! Lo siento, acabo de llegar de clases y estoy cansado.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'trustGold',
+        transition: 'slide-right',
+        blocks: [
+          { kind: 'text', text: 'Me había escrito. Realmente me había escrito. Y no después de horas y horas de espera, sino justo entonces.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'trustGold',
+        transition: 'slide-left',
+        blocks: [
+          { kind: 'text', text: 'Dejé caer el móvil sobre la cama y me cubrí la cara con el cojín, intentando asimilarlo. Cuando finalmente volví a cogerlo, encontré varios mensajes suyos. Eran palabras llenas de apoyo, de preocupación y de una sinceridad que no estaba acostumbrada a recibir.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'dawnWarm',
+        transition: 'rise',
+        blocks: [
+          { kind: 'text', text: 'Me quedé leyendo cada uno de ellos. Y entonces decidí hacer algo que llevaba mucho tiempo sin hacer.' },
+          { kind: 'impact', text: 'Confiar.' }
+        ]
+      },
+      {
+        perspective: 'I · Mimi',
+        palette: 'dawnWarm',
+        transition: 'zoom',
+        blocks: [
+          { kind: 'text', text: 'Confiar en él y, sobre todo, intentar ayudarlo también. Porque, si había alguien que merecía recibir todo aquel cariño que estaba dando, era él.' },
+          { kind: 'dialogue', speaker: 'mimi', text: '—Lo ayudaré.' }
+        ]
+      },
+
+      // --- CORTE GLITCH ENTRE PERSPECTIVAS ---
+      {
+        perspective: 'II · Él',
+        palette: 'glitchDark',
+        transition: 'glitch',
+        duration: 1.9,
+        blocks: [
+          { kind: 'break', text: '...' }
+        ]
+      },
+
+      // --- PARTE II: ÉL ---
+      {
+        perspective: 'II · Él',
+        palette: 'boyMorning',
+        transition: 'glitch',
+        blocks: [
+          { kind: 'dialogue', speaker: 'other', text: '—¡Hijo, despierta de una maldita vez!' },
+          { kind: 'text', text: 'Abrí los ojos de golpe. Sin embargo, aquella voz no provenía de mi madre, sino de mi propia cabeza. Mi madre, en realidad, estaba trabajando y no se encontraba conmigo.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boyMorning',
+        transition: 'slide-left',
+        blocks: [
+          { kind: 'text', text: 'Desbloqueé el móvil y entré en el chat con Mimi. Tenía muchas ganas de escribirle, pero no quería molestarla. Seguramente estaría con sus amigas, disfrutando de su tiempo, y yo no quería ser una carga más.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boySchool',
+        transition: 'slide-right',
+        blocks: [
+          { kind: 'text', text: 'Me vestí rápidamente, cogí la mochila y bajé las escaleras con una galleta entre los dientes. En el portal me esperaba Kiko, mi amigo, con su habitual expresión de seriedad.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boySchool',
+        transition: 'slide-left',
+        blocks: [
+          { kind: 'dialogue', speaker: 'other', text: '—Otra vez tarde. ¿Cuántas veces vas a llegar tarde? Ni un solo día eres capaz de llegar puntual...' },
+          { kind: 'text', text: 'Y así continuó quejándose de mí durante todo el camino. Sinceramente, no me importaba demasiado. Al menos, mientras hablaba, sentía que no era invisible para alguien.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boySchool',
+        transition: 'glitch',
+        blocks: [
+          { kind: 'text', text: 'Al llegar a clase, me di cuenta de que me había olvidado el estuche.' },
+          { kind: 'dialogue', speaker: 'boy', text: '—Mierda...' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boyMorning',
+        transition: 'slide-right',
+        blocks: [
+          { kind: 'text', text: 'Una chica se acercó y me ofreció un bolígrafo. Se lo agradecí y se lo devolví, pero poco después terminé robándole uno a mi amigo, el gordito del grupo. Se enfadó al principio, aunque enseguida me recordó que le debía unas patatas para el recreo. Nos reímos y continuamos con las clases.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boyMute',
+        transition: 'slide-left',
+        blocks: [
+          { kind: 'text', text: 'Finalmente llegó el patio. Como de costumbre, estaba almorzando rodeado de mis «amigos». Aunque, si soy sincero, ninguno parecía tener demasiado interés en escucharme. Aun así, decidí intentarlo una vez más.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boyCrimson',
+        transition: 'glitch',
+        blocks: [
+          { kind: 'dialogue', speaker: 'boy', text: '—Bueno, chicos, hoy ya vi...' },
+          { kind: 'dialogue', speaker: 'other', text: '—Cállate.' },
+          { kind: 'text', text: 'La voz del líder del grupo interrumpió mis palabras. Al parecer, le caía mal, aunque nunca había entendido exactamente por qué.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boyMute',
+        transition: 'rise',
+        blocks: [
+          { kind: 'text', text: 'Así que hice lo de siempre: callarme. El resto del recreo transcurrió entre conversaciones en las que no participaba y risas de las que nunca formaba parte. Una vez más, terminé sintiéndome fuera de lugar.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boyNight',
+        transition: 'slide-right',
+        blocks: [
+          { kind: 'text', text: 'Cuando llegué a casa, lo primero que hice fue abrir el chat con Mimi. Había estado activa hacía unos minutos, pero no tenía ningún mensaje suyo.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boyNight',
+        transition: 'slide-left',
+        blocks: [
+          { kind: 'text', text: 'Me quedé mirando la pantalla durante un rato. Sentí cómo se me acumulaban las lágrimas, hasta que bajé la mirada y vi cómo caían sobre mis manos.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boyMorning',
+        transition: 'zoom',
+        blocks: [
+          { kind: 'text', text: 'Me las sequé rápidamente. Levanté la cabeza, forcé una sonrisa y respiré hondo.' },
+          { kind: 'dialogue', speaker: 'boy', text: '—Esto no me afectará. Estoy bien.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boyCrimson',
+        transition: 'glitch',
+        blocks: [
+          { kind: 'text', text: 'Entré en casa y saludé a mi madre. Sin embargo, parecía estar de mal humor. Enseguida comenzó a gritarme, reprochándome que no hacía nada, que no estudiaba, que no sacaba buenas notas y que era un estúpido. También criticó mis amistades y terminó llenando la habitación de insultos y reproches.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boyCrimson',
+        transition: 'rise',
+        blocks: [
+          { kind: 'text', text: 'Yo simplemente escuchaba. Cuando finalmente se marchó, solté un grito ahogado. Ni siquiera llegó a escucharse. No quería molestar a los vecinos, aunque, siendo sincero, tampoco quería que nadie me escuchara.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boyNight',
+        transition: 'slide-right',
+        blocks: [
+          { kind: 'dialogue', speaker: 'boy', text: '—¿Cómo se sentirá tener unos padres que no te critiquen constantemente...?' },
+          { kind: 'text', text: 'Me hice aquella pregunta, aunque inmediatamente me sentí culpable por pensar así. Se suponía que debía respetar y querer a mis padres tal y como eran, ¿verdad?' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'chatSpark',
+        transition: 'slide-left',
+        blocks: [
+          { kind: 'text', text: 'La noche llegó y, después de terminar mis clases, decidí escribirle a Mimi.' },
+          { kind: 'dialogue', speaker: 'boy', text: '—Hola, ¿qué tal estás, Mimi?' },
+          { kind: 'dialogue', speaker: 'mimi', text: '—Bien, ¿y tú?' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'trustGold',
+        transition: 'zoom',
+        blocks: [
+          { kind: 'text', text: 'Me sorprendió lo rápido que había respondido. Por un instante, pensé que quizá sí le importaba. Que, al menos para alguien, yo era importante. Así que contesté inmediatamente.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'glitchDark',
+        transition: 'glitch',
+        blocks: [
+          { kind: 'dialogue', speaker: 'boy', text: '—¡Yo genial! JAJAJA. ¡Espero que tú también! Lo siento, acabo de llegar de clases y estoy cansado.' },
+          { kind: 'text', text: 'Y entonces... me dejó en visto. No entendía por qué.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boyNight',
+        transition: 'slide-right',
+        blocks: [
+          { kind: 'text', text: 'Otro día, otro bajón. Primero mis amigos, después mi familia y ahora ella. Parecía que no había ningún lugar en el que pudiera sentirme realmente querido.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boyMute',
+        transition: 'slide-left',
+        blocks: [
+          { kind: 'text', text: 'Estaba cansado. Cansado de intentar encajar, de buscar conversaciones que nadie quería tener conmigo y de fingir que las cosas no me afectaban.' }
+        ]
+      },
+      {
+        perspective: 'II · Él',
+        palette: 'boyEnd',
+        transition: 'glitch',
+        duration: 5.5,
+        ending: true,
+        blocks: [
+          { kind: 'text', text: 'Mientras los demás parecían disfrutar de sus vidas, yo seguía interpretando un papel. El de alguien que está bien.' },
+          { kind: 'text', text: 'Porque, al final, mientras otros disfrutan...' },
+          { kind: 'endingQuote', text: 'Yo finjo disfrutar.' }
+        ]
+      }
+    ];
+
+    // Cálculo de tiempos CÓMODOS Y PAUSADOS (con margen suficiente para leer sin prisas)
+    let accumulatedTime = 0;
+    const STORY_SCENES = RAW_SCENES.map((scene) => {
+      let dur = scene.duration;
+      if (!dur) {
+        const totalWords = scene.blocks.reduce((sum, b) => sum + b.text.split(' ').length, 0);
+        // ~145ms efectivos por palabra + 2.8s de lectura tranquila al terminar la escena
+        dur = Math.max(4.6, 2.8 + totalWords * 0.145);
+      }
+      const mapped = {
+        ...scene,
+        start: accumulatedTime,
+        end: accumulatedTime + dur
+      };
+      accumulatedTime += dur;
+      return mapped;
+    });
+
+    const TOTAL_DURATION = accumulatedTime;
+
+    // =========================================================================
+    // 3. SINTETIZADOR DE "FLY ME TO THE MOON" (MELODÍA COMPLETA + ACORDES JAZZ)
+    // =========================================================================
+    class FlyMeToTheMoonSynth {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.isPlaying = false;
+        this.isMuted = false;
+        this.timerId = null;
+        this.beatIndex = 0;
+        this.beatDuration = 0.56;
+
+        const C = {
+          Am7:   [220.00, 261.63, 329.63, 392.00],
+          Dm7:   [146.83, 261.63, 329.63, 349.23],
+          G7:    [196.00, 246.94, 293.66, 349.23],
+          Cmaj7: [130.81, 246.94, 293.66, 329.63],
+          Fmaj7: [174.61, 220.00, 261.63, 329.63],
+          Bm7b5: [246.94, 293.66, 349.23, 440.00],
+          E7:    [164.81, 207.65, 293.66, 329.63],
+          A7:    [220.00, 277.18, 329.63, 392.00]
+        };
+
+        this.score = [
+          // Compás 1 (Am7)
+          { d: 1,   m: 523.25, ch: C.Am7 },
+          { d: 1,   m: 493.88 },
+          { d: 1,   m: 440.00 },
+          { d: 1,   m: 392.00 },
+          // Compás 2 (Dm7)
+          { d: 1.5, m: 349.23, ch: C.Dm7 },
+          { d: 0.5, m: 392.00 },
+          { d: 1,   m: 440.00 },
+          { d: 1,   m: 523.25 },
+          // Compás 3 (G7)
+          { d: 1,   m: 493.88, ch: C.G7 },
+          { d: 1,   m: 440.00 },
+          { d: 1,   m: 392.00 },
+          { d: 1,   m: 349.23 },
+          // Compás 4 (Cmaj7)
+          { d: 3,   m: 329.63, ch: C.Cmaj7 },
+          { d: 1,   m: 0 },
+          // Compás 5 (Fmaj7)
+          { d: 1,   m: 440.00, ch: C.Fmaj7 },
+          { d: 1,   m: 392.00 },
+          { d: 1,   m: 349.23 },
+          { d: 1,   m: 329.63 },
+          // Compás 6 (Bm7b5)
+          { d: 1.5, m: 293.66, ch: C.Bm7b5 },
+          { d: 0.5, m: 329.63 },
+          { d: 1,   m: 349.23 },
+          { d: 1,   m: 440.00 },
+          // Compás 7 (E7)
+          { d: 1,   m: 415.30, ch: C.E7 },
+          { d: 1,   m: 349.23 },
+          { d: 1,   m: 329.63 },
+          { d: 1,   m: 293.66 },
+          // Compás 8 (Am7 -> A7)
+          { d: 3,   m: 261.63, ch: C.Am7 },
+          { d: 1,   m: 0,      ch: C.A7 },
+          // Compás 9 (Dm7)
+          { d: 0.5, m: 0,      ch: C.Dm7 },
+          { d: 0.5, m: 293.66 },
+          { d: 1,   m: 440.00 },
+          { d: 2,   m: 440.00 },
+          // Compás 10 (G7)
+          { d: 1,   m: 523.25, ch: C.G7 },
+          { d: 1,   m: 493.88 },
+          { d: 2,   m: 392.00 },
+          // Compás 11 (Cmaj7)
+          { d: 3,   m: 392.00, ch: C.Cmaj7 },
+          { d: 1,   m: 0 },
+          // Compás 12 (A7)
+          { d: 0.5, m: 0,      ch: C.A7 },
+          { d: 0.5, m: 261.63 },
+          { d: 1,   m: 349.23 },
+          { d: 2,   m: 349.23 },
+          // Compás 13 (Dm7)
+          { d: 1,   m: 440.00, ch: C.Dm7 },
+          { d: 1,   m: 392.00 },
+          { d: 2,   m: 349.23 },
+          // Compás 14 (G7)
+          { d: 3,   m: 329.63, ch: C.G7 },
+          { d: 1,   m: 0 },
+          // Compás 15-16 (Cmaj7 -> Bm7b5 -> E7)
+          { d: 2,   m: 329.63, ch: C.Cmaj7 },
+          { d: 1,   m: 0,      ch: C.Bm7b5 },
+          { d: 1,   m: 0,      ch: C.E7 }
+        ];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0.85;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playMelodyNote(freq, durationSec) {
+        if (!freq || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now);
+
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq * 2, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1650, now);
+        filter.frequency.exponentialRampToValueAtTime(680, now + durationSec * 1.35);
+
+        const osc2Gain = this.ctx.createGain();
+        osc2Gain.gain.value = 0.14;
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * 1.6);
+
+        osc1.connect(filter);
+        osc2.connect(osc2Gain);
+        osc2Gain.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + durationSec * 1.7);
+        osc2.stop(now + durationSec * 1.7);
+      }
+
+      playChord(freqs, durationSec) {
+        if (!freqs || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        freqs.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f + (idx % 2 === 0 ? 0.35 : -0.35), now);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(750, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.028, now + 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+
+          osc.start(now);
+          osc.stop(now + durationSec + 0.05);
+        });
+      }
+
+      start() {
+        this.init();
+        if (this.isPlaying) return;
+        this.isPlaying = true;
+        this.step();
+      }
+
+      step() {
+        if (!this.isPlaying) return;
+        const event = this.score[this.beatIndex % this.score.length];
+        const durSec = event.d * this.beatDuration;
+
+        if (event.ch) {
+          this.playChord(event.ch, this.beatDuration * 3.8);
+        }
+        if (event.m > 0) {
+          this.playMelodyNote(event.m, durSec);
+        }
+
+        this.beatIndex++;
+        this.timerId = setTimeout(() => this.step(), durSec * 1000);
+      }
+
+      pause() {
+        this.isPlaying = false;
+        clearTimeout(this.timerId);
+      }
+
+      reset() {
+        this.pause();
+        this.beatIndex = 0;
+      }
+
+      setMuted(mute) {
+        this.isMuted = mute;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(mute ? 0 : 0.85, this.ctx.currentTime, 0.08);
+        }
+      }
+
+      fadeOut() {
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 1.2);
+        }
+      }
+    }
+
+    const music = new FlyMeToTheMoonSynth();
+
+    // =========================================================================
+    // 4. MOTOR DE REPRODUCCIÓN, PALETAS DINÁMICAS Y TRANSICIONES VARIADAS
+    // =========================================================================
+    const introScreen = document.getElementById('introScreen');
+    const storyViewport = document.getElementById('storyViewport');
+    const sceneBox = document.getElementById('sceneBox');
+    const scanlinesEl = document.getElementById('scanlines');
+    const timeRemainingEl = document.getElementById('timeRemaining');
+    const perspectiveBadge = document.getElementById('perspectiveBadge');
+    const progressFillEl = document.getElementById('progressFill');
+    const progressWrapper = document.getElementById('progressWrapper');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const restartHudBtn = document.getElementById('restartHudBtn');
+    const playPauseLabel = document.getElementById('playPauseLabel');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const playIcon = document.getElementById('playIcon');
+    const muteBtn = document.getElementById('muteBtn');
+    const volOnIcon = document.getElementById('volOnIcon');
+    const volOffIcon = document.getElementById('volOffIcon');
+    const bottomWhisper = document.getElementById('bottomWhisper');
+
+    function formatMMSS(sec) {
+      const clamped = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(clamped / 60);
+      const s = clamped % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    timeRemainingEl.textContent = `-${formatMMSS(TOTAL_DURATION)}`;
+    document.getElementById('introDurationLabel').textContent = `Relato cinético · Dos perspectivas · ${formatMMSS(TOTAL_DURATION)}`;
+
+    let isRunning = false;
+    let isPaused = false;
+    let elapsed = 0;
+    let lastTick = null;
+    let currentSceneIndex = -1;
+    let revealTimers = [];
+
+    function applyPalette(paletteKey) {
+      const p = PALETTES[paletteKey] || PALETTES.dawnWarm;
+      const root = document.documentElement.style;
+      root.setProperty('--bg-c1', p.c1);
+      root.setProperty('--bg-c2', p.c2);
+      root.setProperty('--bg-c3', p.c3);
+      root.setProperty('--glow-color', p.glow);
+      root.setProperty('--accent', p.accent);
+      root.setProperty('--glow-x', p.gx);
+      root.setProperty('--glow-y', p.gy);
+    }
+
+    function clearRevealTimers() {
+      revealTimers.forEach((id) => clearTimeout(id));
+      revealTimers = [];
+    }
+
+    function clearSceneAnimClasses() {
+      sceneBox.classList.remove(
+        'anim-out-slide-left', 'anim-in-slide-left',
+        'anim-out-slide-right', 'anim-in-slide-right',
+        'anim-out-glitch', 'anim-in-glitch',
+        'anim-out-rise', 'anim-in-rise',
+        'anim-out-zoom', 'anim-in-zoom'
+      );
+    }
+
+    function renderScene(scene, isFirst) {
+      clearRevealTimers();
+      const transition = scene.transition || 'slide-left';
+
+      // Animación de salida suave antes de cambiar de escena
+      if (!isFirst) {
+        clearSceneAnimClasses();
+        void sceneBox.offsetWidth;
+        sceneBox.classList.add(`anim-out-${transition}`);
+
+        if (transition === 'glitch') {
+          scanlinesEl.classList.add('flash');
+          const flashOff = setTimeout(() => scanlinesEl.classList.remove('flash'), 520);
+          revealTimers.push(flashOff);
+        }
+      }
+
+      const outDelay = isFirst ? 0 : 440;
+
+      const swapTimer = setTimeout(() => {
+        applyPalette(scene.palette);
+        perspectiveBadge.textContent = scene.perspective;
+
+        sceneBox.innerHTML = '';
+        const stack = document.createElement('div');
+        stack.className = 'scene-content-stack';
+
+        let wordDelay = 120;
+        const baseMsPerWord = 145; // Ritmo pausado (~145 ms por palabra)
+
+        scene.blocks.forEach((block) => {
+          if (block.kind === 'break') {
+            const br = document.createElement('div');
+            br.className = 'glitch-break';
+            br.textContent = block.text;
+            stack.appendChild(br);
+            return;
+          }
+
+          if (block.kind === 'endingQuote') {
+            const eq = document.createElement('div');
+            eq.className = 'ending-quote';
+            eq.textContent = block.text;
+            stack.appendChild(eq);
+
+            const sub = document.createElement('div');
+            sub.className = 'ending-sub';
+            sub.textContent = 'Fin de la historia';
+            stack.appendChild(sub);
+
+            const btn = document.createElement('button');
+            btn.className = 'replay-btn';
+            btn.textContent = 'Volver a leer y escuchar';
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              restartExperience();
+            });
+            stack.appendChild(btn);
+            return;
+          }
+
+          const containerEl = document.createElement(block.kind === 'dialogue' ? 'div' : 'p');
+          if (block.kind === 'dialogue') {
+            containerEl.className = `dialogue-line ${block.speaker || 'boy'}`;
+          } else if (block.kind === 'impact') {
+            containerEl.className = 'impact-line';
+          }
+
+          const words = block.text.split(' ');
+          words.forEach((w) => {
+            const span = document.createElement('span');
+            span.className = 'word-span';
+            if (block.highlight && block.highlight.includes(w)) {
+              span.classList.add('highlight-gold');
+            }
+            span.textContent = w;
+            containerEl.appendChild(span);
+
+            const t = setTimeout(() => {
+              span.classList.add('revealed');
+            }, wordDelay);
+            revealTimers.push(t);
+
+            // Pausa natural extra en comas, puntos, signos de exclamación/interrogación y suspensivos
+            let extraPause = 0;
+            if (/[.!?…]$/.test(w)) {
+              extraPause = 190;
+            } else if (/[,;:—]$/.test(w)) {
+              extraPause = 110;
+            }
+            wordDelay += baseMsPerWord + extraPause;
+          });
+
+          // Pausa cómoda entre párrafos o líneas de diálogo dentro de la misma escena
+          wordDelay += 460;
+          stack.appendChild(containerEl);
+        });
+
+        sceneBox.appendChild(stack);
+
+        clearSceneAnimClasses();
+        void sceneBox.offsetWidth;
+        sceneBox.classList.add(`anim-in-${transition}`);
+      }, outDelay);
+
+      revealTimers.push(swapTimer);
+    }
+
+    function updateTimeline(now) {
+      if (!isRunning) return;
+
+      if (!isPaused && lastTick !== null) {
+        const dt = (now - lastTick) / 1000;
+        elapsed = Math.min(TOTAL_DURATION, elapsed + dt);
+      }
+      lastTick = now;
+
+      const pct = (elapsed / TOTAL_DURATION) * 100;
+      progressFillEl.style.width = `${pct}%`;
+      timeRemainingEl.textContent = `-${formatMMSS(TOTAL_DURATION - elapsed)}`;
+
+      const idx = STORY_SCENES.findIndex((s) => elapsed >= s.start && elapsed < s.end);
+      const targetIdx = idx === -1 ? STORY_SCENES.length - 1 : idx;
+
+      if (targetIdx !== currentSceneIndex) {
+        renderScene(STORY_SCENES[targetIdx], currentSceneIndex === -1);
+        currentSceneIndex = targetIdx;
+      }
+
+      if (elapsed >= TOTAL_DURATION - 3.5 && music.isPlaying) {
+        music.fadeOut();
+      }
+
+      if (elapsed >= TOTAL_DURATION) {
+        music.pause();
+        bottomWhisper.classList.add('paused');
+        isRunning = false;
+        return;
+      }
+
+      requestAnimationFrame(updateTimeline);
+    }
+
+    function jumpToScene(index) {
+      if (!isRunning && elapsed === 0) return;
+      const clampedIdx = Math.max(0, Math.min(STORY_SCENES.length - 1, index));
+      elapsed = STORY_SCENES[clampedIdx].start + 0.01;
+      currentSceneIndex = -1;
+
+      if (!isRunning) {
+        isRunning = true;
+        isPaused = false;
+        lastTick = performance.now();
+        if (music.masterGain && music.ctx) {
+          music.masterGain.gain.setValueAtTime(music.isMuted ? 0 : 0.85, music.ctx.currentTime);
+        }
+        music.start();
+        requestAnimationFrame(updateTimeline);
+      }
+    }
+
+    function startExperience(withFullscreen = false) {
+      if (withFullscreen) {
+        enterFullscreen();
+      }
+
+      introScreen.classList.add('hidden');
+      storyViewport.classList.add('active');
+      playPauseBtn.style.display = 'inline-flex';
+      restartHudBtn.style.display = 'inline-flex';
+      muteBtn.style.display = 'inline-flex';
+      perspectiveBadge.style.opacity = '1';
+      bottomWhisper.style.opacity = '1';
+      bottomWhisper.classList.remove('paused');
+
+      elapsed = 0;
+      currentSceneIndex = -1;
+      isRunning = true;
+      isPaused = false;
+      lastTick = performance.now();
+
+      if (music.masterGain && music.ctx) {
+        music.masterGain.gain.value = music.isMuted ? 0 : 0.85;
+      }
+      music.reset();
+      music.start();
+
+      requestAnimationFrame(updateTimeline);
+    }
+
+    function restartExperience() {
+      elapsed = 0;
+      currentSceneIndex = -1;
+      isRunning = true;
+      isPaused = false;
+      lastTick = performance.now();
+
+      pauseIcon.style.display = 'block';
+      playIcon.style.display = 'none';
+      playPauseLabel.textContent = 'Pausar';
+      bottomWhisper.classList.remove('paused');
+
+      if (music.masterGain && music.ctx) {
+        music.masterGain.gain.setValueAtTime(music.isMuted ? 0 : 0.85, music.ctx.currentTime);
+      }
+      music.reset();
+      music.start();
+
+      requestAnimationFrame(updateTimeline);
+    }
+
+    // =========================================================================
+    // 5. EVENTOS DE CONTROL, SALTO RÁPIDO Y PANTALLA COMPLETA
+    // =========================================================================
+    document.getElementById('startBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      startExperience(false);
+    });
+    document.getElementById('startFsBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      startExperience(true);
+    });
+    restartHudBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      restartExperience();
+    });
+
+    // Clic en el escenario avanza inmediatamente a la siguiente escena
+    document.getElementById('stage').addEventListener('click', () => {
+      if (!isRunning && elapsed === 0) return;
+      if (currentSceneIndex < STORY_SCENES.length - 1) {
+        jumpToScene(currentSceneIndex + 1);
+      }
+    });
+
+    // Atajos de teclado: Flecha derecha (siguiente), Flecha izquierda (anterior), Espacio (pausa)
+    document.addEventListener('keydown', (e) => {
+      if (!isRunning && elapsed === 0) return;
+      if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        if (currentSceneIndex < STORY_SCENES.length - 1) {
+          jumpToScene(currentSceneIndex + 1);
+        }
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        jumpToScene(Math.max(0, currentSceneIndex - 1));
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        playPauseBtn.click();
+      }
+    });
+
+    playPauseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!isRunning && elapsed >= TOTAL_DURATION) {
+        restartExperience();
+        return;
+      }
+      isPaused = !isPaused;
+      if (isPaused) {
+        music.pause();
+        pauseIcon.style.display = 'none';
+        playIcon.style.display = 'block';
+        playPauseLabel.textContent = 'Reanudar';
+        bottomWhisper.classList.add('paused');
+      } else {
+        lastTick = performance.now();
+        music.start();
+        pauseIcon.style.display = 'block';
+        playIcon.style.display = 'none';
+        playPauseLabel.textContent = 'Pausar';
+        bottomWhisper.classList.remove('paused');
+      }
+    });
+
+    muteBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const nextMute = !music.isMuted;
+      music.setMuted(nextMute);
+      volOnIcon.style.display = nextMute ? 'none' : 'block';
+      volOffIcon.style.display = nextMute ? 'block' : 'none';
+    });
+
+    progressWrapper.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!isRunning && elapsed === 0) return;
+      const rect = progressWrapper.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      elapsed = ratio * TOTAL_DURATION;
+      currentSceneIndex = -1;
+
+      if (!isRunning && elapsed < TOTAL_DURATION) {
+        isRunning = true;
+        isPaused = false;
+        lastTick = performance.now();
+        music.start();
+        requestAnimationFrame(updateTimeline);
+      }
+    });
+
+    // Pantalla completa
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const fsEnterIcon = document.getElementById('fsEnterIcon');
+    const fsExitIcon = document.getElementById('fsExitIcon');
+    const fsLabel = document.getElementById('fsLabel');
+
+    function enterFullscreen() {
+      const docEl = document.documentElement;
+      if (docEl.requestFullscreen) {
+        docEl.requestFullscreen().catch(() => {});
+      } else if (docEl.webkitRequestFullscreen) {
+        docEl.webkitRequestFullscreen();
+      }
+    }
+
+    function exitFullscreen() {
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+    }
+
+    fullscreenBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        enterFullscreen();
+      } else {
+        exitFullscreen();
+      }
+    });
+
+    function syncFullscreenUI() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      fsEnterIcon.style.display = isFs ? 'none' : 'block';
+      fsExitIcon.style.display = isFs ? 'block' : 'none';
+      fsLabel.textContent = isFs ? 'Salir' : 'Pantalla completa';
+    }
+
+    document.addEventListener('fullscreenchange', syncFullscreenUI);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+
+    // =========================================================================
+    // 6. PARTÍCULAS AMBIENTALES LIGERAS
+    // =========================================================================
+    const dustCanvas = document.getElementById('dustCanvas');
+    const dCtx = dustCanvas.getContext('2d');
+    const dustParticles = [];
+
+    function resizeDust() {
+      dustCanvas.width = window.innerWidth;
+      dustCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeDust);
+    resizeDust();
+
+    for (let i = 0; i < 34; i++) {
+      dustParticles.push({
+        x: Math.random() * dustCanvas.width,
+        y: Math.random() * dustCanvas.height,
+        r: Math.random() * 1.8 + 0.5,
+        vx: (Math.random() - 0.5) * 0.25,
+        vy: -Math.random() * 0.25 - 0.06,
+        phase: Math.random() * Math.PI * 2,
+        alpha: Math.random() * 0.4 + 0.12
+      });
+    }
+
+    function renderDust() {
+      dCtx.clearRect(0, 0, dustCanvas.width, dustCanvas.height);
+      dustParticles.forEach((p) => {
+        p.x += p.vx + Math.sin(p.phase) * 0.1;
+        p.y += p.vy;
+        p.phase += 0.012;
+
+        if (p.y < -10) p.y = dustCanvas.height + 10;
+        if (p.x < -10) p.x = dustCanvas.width + 10;
+        if (p.x > dustCanvas.width + 10) p.x = -10;
+
+        dCtx.beginPath();
+        dCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        dCtx.fillStyle = `rgba(255, 248, 232, ${p.alpha * (0.6 + 0.4 * Math.sin(p.phase))})`;
+        dCtx.fill();
+      });
+      requestAnimationFrame(renderDust);
+    }
+    renderDust();
+  </script>
+</body>
+</html>
